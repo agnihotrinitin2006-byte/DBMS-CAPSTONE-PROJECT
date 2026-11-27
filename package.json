@@ -1,0 +1,32 @@
+{
+  "name": "university-cafeteria-demand-waste-management",
+  "version": "1.0.0",
+  "description": "DBMS Capstone Project: University Cafeteria Food Demand & Waste Management System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test-db": "node config/test_connections.js",
+    "etl": "node database/etl_pipeline.js",
+    "etl:python": "python database/etl_pipeline.py"
+  },
+  "keywords": [
+    "dbms",
+    "capstone",
+    "cafeteria",
+    "waste-management",
+    "mysql",
+    "mongodb",
+    "star-schema",
+    "etl"
+  ],
+  "author": "DBMS Capstone Team",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mongoose": "^8.9.2",
+    "mysql2": "^3.24.6"
+  }
+}

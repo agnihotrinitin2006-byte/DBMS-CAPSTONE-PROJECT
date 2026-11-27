@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Cafeteria Demand & Waste Management System</title>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <!-- TOP NAVIGATION & BRANDING -->
+    <header class="navbar">
+        <div class="brand">
+            <div class="brand-icon">🍱</div>
+            <div>
+                <div class="brand-title">UniDine DBMS</div>
+                <div class="brand-subtitle">Cafeteria Demand, Inventory & Waste Management</div>
+            </div>
+        </div>
+
+        <div class="nav-controls">
+            <!-- Database Connection Status Indicator -->
+            <div id="dbStatusPill" class="db-pill">
+                <span class="dot"></span>
+                <span id="dbStatusText">Checking DB...</span>
+            </div>
+
+            <!-- Role-Based Access Control (RBAC) Switcher -->
+            <div class="role-switcher-box">
+                <span class="role-label">Active Role:</span>
+                <select id="roleSelect" class="role-select" title="Switch User Role to test RBAC">
+                    <option value="Manager">👑 Manager / Administration</option>
+                    <option value="Staff">🍳 Cafeteria Staff</option>
+                    <option value="Procurement">📦 Procurement Staff</option>
+                    <option value="Student">🎓 Student</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- SECONDARY NAVIGATION TABS -->
+    <nav class="subnav">
+        <button class="tab-btn active" data-tab="analytics">📊 Demand & Waste Analytics</button>
+        <button class="tab-btn" data-tab="students">🎓 Students & Attendance</button>
+        <button class="tab-btn" data-tab="menus">🍽️ Menus & MongoDB Dishes</button>
+        <button class="tab-btn" data-tab="inventory">📦 Inventory & Suppliers</button>
+        <button class="tab-btn" data-tab="operations">🍳 Kitchen Ops & Waste</button>
+        <button class="tab-btn" data-tab="audit">🛡️ Audit Logs & Transactions</button>
+    </nav>
+
+    <!-- GLOBAL NOTIFICATION BANNER -->
+    <div style="max-width: 1400px; width: 100%; margin: 1rem auto 0; padding: 0 2rem;">
+        <div id="globalAlertBox" class="alert-box"></div>
+    </div>
+
+    <!-- MAIN DASHBOARD CONTENT -->
+    <main class="main-content">
+
+        <!-- ================================================================= -->
+        <!-- TAB 1: DEMAND & WASTE ANALYTICS DASHBOARD                         -->
+        <!-- ================================================================= -->
+        <section id="pane-analytics" class="tab-pane active">
+            <div class="section-header">
+                <div>
+                    <h1 class="section-title">Demand & Waste Analytics Executive Dashboard</h1>
+                    <p class="section-desc">Real-time KPI metrics, daily food waste ratios, prepared vs. consumed yield, and CTE window functions.</p>
+                </div>
+            </div>
+
+            <!-- Executive KPI Cards Grid -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <span class="kpi-title">Daily Waste Index</span>
+                    <span id="kpiWasteIndex" class="kpi-value">--%</span>
+                    <span class="kpi-badge danger">Target: &lt; 10%</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-title">Portions Prepared</span>
+                    <span id="kpiPrepared" class="kpi-value">--</span>
+                    <span class="kpi-badge info">Kitchen Total</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-title">Portions Consumed</span>
+                    <span id="kpiConsumed" class="kpi-value">--</span>
+                    <span class="kpi-badge success">Student Fulfillment</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-title">Portions Wasted</span>
+                    <span id="kpiWasted" class="kpi-value">--</span>
+                    <span class="kpi-badge danger">Discarded / Spoilage</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-title">Waste Financial Loss</span>
+                    <span id="kpiWasteCost" class="kpi-value">$--</span>
+                    <span class="kpi-badge warning">Cumulative Cost</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-title">Turnstile Check-ins</span>
+                    <span id="kpiAttendance" class="kpi-value">--</span>
+                    <span class="kpi-badge info">Student Diners</span>
+                </div>
+            </div>
+
+            <!-- Interactive Analytics Charts Grid -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Daily Waste % & Financial Loss Trend</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chartWasteTrend"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Prepared vs. Consumed vs. Wasted Yield</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chartPrepVsConsumed"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Top Wasted Dishes Ranked (Window Function: RANK)</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chartTopWasted"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Rapid Ingredient Surges (Window Function: LAG)</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chartIngredientSurge"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card" style="grid-column: 1 / -1;">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Weekly Attendance Demand & 3-Day Rolling Moving Average (CTE)</h3>
+                    </div>
+                    <div class="chart-container" style="height: 300px;">
+                        <canvas id="chartWeeklyDemand"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daily Food-Waste Percentage Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Advanced Query 1: Daily Food-Waste Percentage Analysis</h3>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Meal Shift</th>
+                                <th>Cooked</th>
+                                <th>Consumed</th>
+                                <th>Wasted</th>
+                                <th>Weight (kg)</th>
+                                <th>Loss ($)</th>
+                                <th>Waste %</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dailyWasteTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Rapid Ingredient Consumption Velocity Surges Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Advanced Query 4: Raw Ingredients with Rapidly Increasing Consumption (LAG)</h3>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Ingredient</th>
+                                <th>Category</th>
+                                <th>Current Usage</th>
+                                <th>Prior Session</th>
+                                <th>Usage Delta</th>
+                                <th>Surge Rate</th>
+                                <th>Procurement Flag</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ingredientSurgeTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 2: STUDENTS, MEAL PLANS & TURNSTILE ATTENDANCE                -->
+        <!-- ================================================================= -->
+        <section id="pane-students" class="tab-pane">
+            <div class="section-header">
+                <div>
+                    <h1 class="section-title">Meal Plans & Turnstile Attendance</h1>
+                    <p class="section-desc">Manage student subscriptions and simulate RFID/QR turnstile access check-ins.</p>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                <!-- Turnstile Check-in Simulator Form -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">⚡ Turnstile Attendance Check-In Simulator</h3>
+                    </div>
+                    <div class="card-body">
+                        <form id="formLogAttendance">
+                            <div class="form-group" style="margin-bottom: 1rem;">
+                                <label class="form-label">Select Student:</label>
+                                <select id="attStudentSelect" class="form-select" required></select>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 1rem;">
+                                <label class="form-label">Select Meal Service Menu:</label>
+                                <select id="attMenuSelect" class="form-select" required></select>
+                            </div>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label class="form-label">Verification Mode:</label>
+                                    <select id="attVerificationMode" class="form-select">
+                                        <option value="RFID_Card">RFID University Card</option>
+                                        <option value="QR_Scanner">Campus App QR Code</option>
+                                        <option value="Mobile_NFC">Apple/Google Wallet NFC</option>
+                                        <option value="Manual_Override">Cashier Override</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
+                                Verify & Swipe Turnstile
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Meal Plan Subscription Form -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">📝 Subscribe Student to Meal Plan</h3>
+                    </div>
+                    <div class="card-body">
+                        <form id="formSubscribePlan">
+                            <div class="form-group" style="margin-bottom: 1rem;">
+                                <label class="form-label">Select Student:</label>
+                                <select id="subStudentSelect" class="form-select" required></select>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 1rem;">
+                                <label class="form-label">Select Meal Plan:</label>
+                                <select id="subPlanSelect" class="form-select" required></select>
+                            </div>
+                            <button type="submit" class="btn btn-success" style="width: 100%; margin-top: 0.5rem;">
+                                Enroll in Semester Plan
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subscriptions Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Active Student Meal Plan Subscriptions (Fall 2026)</h3>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Student ID</th>
+                                <th>Student Name</th>
+                                <th>Plan Name</th>
+                                <th>Semester</th>
+                                <th>Remaining Meals</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="subscriptionsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Attendance Logs Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Turnstile Attendance Logs</h3>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Log ID</th>
+                                <th>Student</th>
+                                <th>Menu Event</th>
+                                <th>Check-in Timestamp</th>
+                                <th>Method</th>
+                                <th>Turnstile Gate</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendanceTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 3: MENUS & DISHES + MONGODB METADATA                          -->
+        <!-- ================================================================= -->
+        <section id="pane-menus" class="tab-pane">
+            <div class="section-header">
+                <div>
+                    <h1 class="section-title">Menu & Dish Management</h1>
+                    <p class="section-desc">Relational meal schedule linked with MongoDB semi-structured recipe metadata and student ratings.</p>
+                </div>
+            </div>
+
+            <!-- Dishes Catalog Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Culinary Dishes Catalog & Recipe Metadata</h3>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Dish Name</th>
+                                <th>Category</th>
+                                <th>Dietary Type</th>
+                                <th>Serving</th>
+                                <th>Calories</th>
+                                <th>Prep Cost</th>
+                                <th>MongoDB Metadata</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dishesTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Scheduled Menus Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Scheduled Cafeteria Menus</h3>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Menu ID</th>
+                                <th>Date</th>
+                                <th>Meal Shift</th>
+                                <th>Service Theme</th>
+                                <th>Projected Diners</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="menusTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 4: INGREDIENT INVENTORY, SUPPLIERS & PURCHASES                -->
+        <!-- ================================================================= -->
+        <section id="pane-inventory" class="tab-pane">
+            <div class="section-header">
+                <div>
+                    <h1 class="section-title">Ingredient Inventory & Procurement</h1>
+                    <p class="section-desc">Track raw materials stock, manage verified vendors, and issue purchase replenishment orders.</p>
+                </div>
+            </div>
+
+            <!-- Place Purchase Order Form -->
+            <div class="card rbac-proc-only">
+                <div class="card-header">
+                    <h3 class="card-title">🛒 Issue New Purchase Order (PO)</h3>
+                </div>
+                <div class="card-body">
+                    <form id="formCreatePO">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Supplier:</label>
+                                <select id="poSupplierSelect" class="form-select" required></select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Ingredient:</label>
+                                <select id="poIngredientSelect" class="form-select" required></select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Quantity to Order:</label>
+                                <input type="number" id="poQuantity" class="form-input" min="1" step="0.5" value="50" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Unit Price ($):</label>
+                                <input type="number" id="poUnitPrice" class="form-input" min="0.1" step="0.05" value="5.50" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem;">
+                            Issue Procurement Purchase Order
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Raw Ingredients Inventory Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Raw Material Inventory Stock Levels</h3>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Ingredient</th>
+                                <th>Category</th>
+                                <th>Current Stock</th>
+                                <th>Safety Threshold</th>
+                                <th>Unit Cost</th>
+                                <th>Stock Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Purchase Orders Table with Trigger Demo -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Procurement Purchase Orders & Receipt Trigger</h3>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>PO Number</th>
+                                <th>Supplier</th>
+                                <th>Ingredient</th>
+                                <th>Quantity</th>
+                                <th>Unit Price</th>
+                                <th>Total Cost</th>
+                                <th>Order Status</th>
+                                <th>Action (Trigger Demo)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="purchasesTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Suppliers Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Approved Supplier Directory</h3>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Supplier Name</th>
+                                <th>Contact</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                                <th>Rating</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="suppliersTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 5: KITCHEN PREP, CONSUMPTION & WASTE OPERATIONS               -->
+        <!-- ================================================================= -->
+        <section id="pane-operations" class="tab-pane">
+            <div class="section-header">
+                <div>
+                    <h1 class="section-title">Kitchen Production, Consumption & Waste</h1>
+                    <p class="section-desc">Record food preparation batches, actual consumption, and measure food waste.</p>
+                </div>
+            </div>
+
+            <!-- MANDATORY TRANSACTION CHALLENGE SHOWCASE -->
+            <div class="challenge-box">
+                <div class="challenge-title">
+                    <span>⚡ Mandatory Transaction & Trigger Challenge</span>
+                </div>
+                <div class="challenge-desc">
+                    When cafeteria staff records a food preparation batch, an <strong>atomic SQL transaction</strong> checks stock for all recipe ingredients.
+                    If stock is insufficient for even one ingredient, the transaction <strong>rolls back completely</strong> via <code>SAVEPOINT</code> and aborts!
+                    If sufficient, it decrements inventory and logs the action to <code>AUDIT_LOG</code>.
+                </div>
+                <div class="challenge-buttons">
+                    <button class="btn btn-danger" onclick="simulateInsufficientStockPrep()">
+                        🛑 Test Atomic Rollback (Request 5,000 Portions - Exceeds Stock)
+                    </button>
+                    <button class="btn btn-success" onclick="simulateValidPrep()">
+                        ✅ Test Atomic Commit (Request 30 Portions - Normal Stock)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Food Preparation Form -->
+            <div class="card rbac-staff-only">
+                <div class="card-header">
+                    <h3 class="card-title">🍳 Record Food Preparation Batch (Atomic Transaction)</h3>
+                </div>
+                <div class="card-body">
+                    <form id="formRecordFoodPrep">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Menu Service Event:</label>
+                                <select id="prepMenuSelect" class="form-select" required></select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Dish / Recipe to Cook:</label>
+                                <select id="prepItemSelect" class="form-select" required></select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Date Prepared:</label>
+                                <input type="date" id="prepDate" class="form-input" value="2026-11-23" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Portions Prepared:</label>
+                                <input type="number" id="prepPortions" class="form-input" min="1" value="50" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem;">
+                            Execute Preparation Transaction
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Consumption & Food Waste Forms Grid -->
+            <div class="rbac-staff-only" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                <!-- Log Consumption -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">🍽️ Log Actual Portion Consumption</h3>
+                    </div>
+                    <div class="card-body">
+                        <form id="formRecordConsumption">
+                            <div class="form-group" style="margin-bottom: 1rem;">
+                                <label class="form-label">Preparation Batch:</label>
+                                <select id="consPrepSelect" class="form-select" required></select>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 1rem;">
+                                <label class="form-label">Portions Consumed:</label>
+                                <input type="number" id="consPortions" class="form-input" min="0" value="45" required>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 1rem;">
+                                <label class="form-label">Notes:</label>
+                                <input type="text" id="consNotes" class="form-input" placeholder="e.g., Sold out quickly">
+                            </div>
+                            <button type="submit" class="btn btn-success" style="width: 100%;">
+                                Record Consumption
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Log Food Waste -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">🗑️ Record Food Waste & Disposal</h3>
+                    </div>
+                    <div class="card-body">
+                        <form id="formRecordWaste">
+                            <div class="form-group" style="margin-bottom: 1rem;">
+                                <label class="form-label">Preparation Batch:</label>
+                                <select id="wastePrepSelect" class="form-select" required></select>
+                            </div>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label class="form-label">Portions Wasted:</label>
+                                    <input type="number" id="wastePortions" class="form-input" min="0" value="5" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Root Cause Reason:</label>
+                                    <select id="wasteReasonSelect" class="form-select">
+                                        <option value="Over-Preparation">Over-Preparation</option>
+                                        <option value="Plate Waste">Plate Waste</option>
+                                        <option value="Expired/Spoiled">Expired / Spoilage</option>
+                                        <option value="Temperature Abuse">Temperature Failure</option>
+                                        <option value="Quality Defect">Quality Defect</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 1rem;">
+                                <label class="form-label">Disposal Destination:</label>
+                                <select id="wasteDisposalSelect" class="form-select">
+                                    <option value="Composting">Composting Facility</option>
+                                    <option value="Bio-Gas Digestor">Bio-Gas Facility</option>
+                                    <option value="Local Farm Donation">Local Farm / Animal Feed</option>
+                                    <option value="Landfill">Municipal Landfill</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-danger" style="width: 100%;">
+                                Log Food Waste (Triggers Audit Log)
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preparations Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Production Runs & Waste Tracking</h3>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Batch ID</th>
+                                <th>Date</th>
+                                <th>Meal</th>
+                                <th>Dish Name</th>
+                                <th>Prepared</th>
+                                <th>Consumed</th>
+                                <th>Wasted</th>
+                                <th>Waste Cost</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="preparationsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 6: AUDIT LOGS & DBMS TRANSACTIONS                             -->
+        <!-- ================================================================= -->
+        <section id="pane-audit" class="tab-pane">
+            <div class="section-header">
+                <div>
+                    <h1 class="section-title">System Audit Trail & Database Security Logs</h1>
+                    <p class="section-desc">Automated trigger audit records capturing inventory changes, purchase receipts, and food preparation runs.</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">AUDIT_LOG Table Entries</h3>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Log ID</th>
+                                <th>Action Event</th>
+                                <th>Table Affected</th>
+                                <th>Record ID</th>
+                                <th>Snapshot Payload (JSON)</th>
+                                <th>Trigger / User</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody id="auditLogsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MONGODB SEMI-STRUCTURED DISH METADATA MODAL -->
+    <div id="dishMetadataModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="card-title">Semi-Structured Recipe Document (MongoDB Atlas)</h3>
+                <button class="modal-close" onclick="closeDishMetadataModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalContentBody">
+                <!-- Dynamically loaded -->
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        University Cafeteria Food Demand & Waste Management System &bull; DBMS Capstone Project &bull; Built with Express, MySQL/PostgreSQL, MongoDB Atlas & Chart.js
+    </footer>
+
+    <!-- App Scripts -->
+    <script src="js/api.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
